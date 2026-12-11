@@ -14,14 +14,14 @@ from .demo.index_sync import run_demo
 def inspect(database: Database) -> dict[str, list[dict[str, object]]]:
     with database.transaction() as connection:
         verify_ledger(connection)
+        outbox_fields = "key, job, slot, reason, channel, status, attempt_count"
+        if connection.execute("PRAGMA user_version").fetchone()[0] >= 2:
+            outbox_fields += ", superseded_by_repair, superseded_at"
         queries = {
             "input_events": "SELECT * FROM input_events ORDER BY seq",
             "first_decisions": "SELECT * FROM first_decisions ORDER BY slot, job",
             "worker_takeovers": "SELECT * FROM worker_takeovers ORDER BY generation",
-            "outbox": (
-                "SELECT key, job, slot, reason, channel, status, attempt_count "
-                "FROM outbox ORDER BY slot, job, key"
-            ),
+            "outbox": f"SELECT {outbox_fields} FROM outbox ORDER BY slot, job, key",
             "attempts": (
                 "SELECT alert_key, number, worker, started_at, finished_at, outcome, receipt "
                 "FROM attempts ORDER BY started_at, alert_key, number"

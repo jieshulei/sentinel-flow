@@ -16,7 +16,8 @@ from sentinel_flow.core.leases import (
     acquire,
     heartbeat,
 )
-from sentinel_flow.core.ledger import GRACE, decide
+from sentinel_flow.core.ledger import GRACE, decide, offer_report, verify_backfill
+from sentinel_flow.core.model import stamp
 from sentinel_flow.core.outbox import ALERT_TTL, Claim, claim
 from sentinel_flow.core.storage import Database
 
@@ -88,6 +89,124 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(deliver(self.db, fresh, inbox, clock=lambda: takeover), "delivered")
         with self.db.transaction() as connection:
             self.assertEqual(connection.execute("SELECT count(*) FROM attempts").fetchone()[0], 1)
+            self.assertEqual(
+                connection.execute("SELECT count(*) FROM receiver_inbox").fetchone()[0], 1
+            )
+
+    def test_takeover_after_verified_backfill_supersedes_unattempted_alert(self) -> None:
+        first = decide(self.db, "index", SLOT, START)
+        self.assertEqual((first.status, first.reason), ("unknown", "missing_report"))
+        abandoned = self.alert(self.worker())
+        offer_report(self.db, "index", SLOT, START + SECOND, 124)
+        verify_backfill(self.db, "index", SLOT, START + 2 * SECOND, 124)
+
+        takeover = START + LEASE_TIME
+        worker = self.worker("worker-b", takeover)
+        fresh = self.alert(worker, takeover)
+        self.assertEqual(fresh.key, abandoned.key)
+        self.assertNotEqual(fresh.token, abandoned.token)
+        self.assertEqual(
+            deliver(self.db, fresh, SimulatedInbox(self.db), clock=lambda: takeover),
+            "superseded",
+        )
+        self.assertIsNone(claim(self.db, worker, takeover))
+        self.assertEqual(decide(self.db, "index", SLOT, takeover), first)
+        with self.db.transaction() as connection:
+            alert = connection.execute(
+                "SELECT status, reason, attempt_count, superseded_at FROM outbox"
+            ).fetchone()
+            self.assertEqual(tuple(alert), ("superseded", "missing_report", 0, stamp(takeover)))
+            evidence = connection.execute(
+                """
+                SELECT input_events.kind FROM outbox
+                JOIN input_events ON input_events.seq = outbox.superseded_by_repair
+                """
+            ).fetchone()
+            self.assertEqual(evidence["kind"], "repair")
+            self.assertEqual(connection.execute("SELECT count(*) FROM attempts").fetchone()[0], 0)
+            self.assertEqual(
+                connection.execute("SELECT count(*) FROM receiver_inbox").fetchone()[0], 0
+            )
+
+    def test_late_input_alone_does_not_supersede_alert(self) -> None:
+        decide(self.db, "index", SLOT, START)
+        self.alert(self.worker())
+        offer_report(self.db, "index", SLOT, START + SECOND, 124)
+        takeover = START + LEASE_TIME
+        fresh = self.alert(self.worker("worker-b", takeover), takeover)
+        self.assertEqual(
+            deliver(self.db, fresh, SimulatedInbox(self.db), clock=lambda: takeover),
+            "delivered",
+        )
+
+    def test_future_backfill_does_not_supersede_alert_at_dispatch_time(self) -> None:
+        decide(self.db, "index", SLOT, START)
+        self.alert(self.worker())
+        takeover = START + LEASE_TIME
+        offer_report(self.db, "index", SLOT, START + SECOND, 124)
+        verify_backfill(self.db, "index", SLOT, takeover + SECOND, 124)
+        fresh = self.alert(self.worker("worker-b", takeover), takeover)
+        self.assertEqual(
+            deliver(self.db, fresh, SimulatedInbox(self.db), clock=lambda: takeover),
+            "delivered",
+        )
+
+    def test_own_slot_backfill_does_not_resolve_missing_baseline_alert(self) -> None:
+        offer_report(self.db, "index", SLOT, SLOT + SECOND, 124)
+        self.assertEqual(decide(self.db, "index", SLOT, START).reason, "missing_baseline")
+        self.alert(self.worker())
+        verify_backfill(self.db, "index", SLOT, START + SECOND, 124)
+        takeover = START + LEASE_TIME
+        fresh = self.alert(self.worker("worker-b", takeover), takeover)
+        self.assertEqual(
+            deliver(self.db, fresh, SimulatedInbox(self.db), clock=lambda: takeover),
+            "delivered",
+        )
+
+    def test_verified_backfill_keeps_previously_attempted_retry_eligible(self) -> None:
+        decide(self.db, "index", SLOT, START)
+        timed_out = SimulatedInbox(self.db, fault="timeout")
+        self.assertEqual(
+            deliver(self.db, self.alert(self.worker()), timed_out, clock=lambda: START),
+            "retry_wait",
+        )
+        offer_report(self.db, "index", SLOT, START + SECOND, 124)
+        verify_backfill(self.db, "index", SLOT, START + 2 * SECOND, 124)
+
+        takeover = START + LEASE_TIME
+        fresh = self.alert(self.worker("worker-b", takeover), takeover)
+        self.assertEqual(
+            deliver(self.db, fresh, SimulatedInbox(self.db), clock=lambda: takeover),
+            "delivered",
+        )
+        with self.db.transaction() as connection:
+            self.assertEqual(connection.execute("SELECT count(*) FROM attempts").fetchone()[0], 2)
+            self.assertEqual(
+                connection.execute("SELECT count(*) FROM receiver_inbox").fetchone()[0], 1
+            )
+
+    def test_verified_backfill_keeps_unknown_receipt_for_reconciliation(self) -> None:
+        inbox = SimulatedInbox(self.db, supports_idempotency=False, fault="timeout")
+        decide(self.db, "index", SLOT, START, channel=inbox.channel)
+        self.assertEqual(
+            deliver(self.db, self.alert(self.worker()), inbox, clock=lambda: START),
+            "delivery_unknown",
+        )
+        with self.db.transaction() as connection:
+            before = tuple(connection.execute("SELECT * FROM attempts").fetchone())
+
+        offer_report(self.db, "index", SLOT, START + SECOND, 124)
+        verify_backfill(self.db, "index", SLOT, START + 2 * SECOND, 124)
+        takeover = START + LEASE_TIME
+        self.assertIsNone(claim(self.db, self.worker("worker-b", takeover), takeover))
+        with self.db.transaction() as connection:
+            alert = connection.execute(
+                "SELECT status, attempt_count, superseded_by_repair FROM outbox"
+            ).fetchone()
+            self.assertEqual(tuple(alert), ("delivery_unknown", 1, None))
+            self.assertEqual(
+                [tuple(row) for row in connection.execute("SELECT * FROM attempts")], [before]
+            )
             self.assertEqual(
                 connection.execute("SELECT count(*) FROM receiver_inbox").fetchone()[0], 1
             )

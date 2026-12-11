@@ -41,7 +41,8 @@ def _leased_alert(connection: sqlite3.Connection, alert: Claim, current: str) ->
     return cast(sqlite3.Row, row)
 
 
-def _reserve(database: Database, alert: Claim, provider: Provider, now: datetime) -> None:
+def _reserve(database: Database, alert: Claim, provider: Provider, now: datetime) -> bool:
+    """Reserve an attempt, or close a repaired alert before its first attempt."""
     current = stamp(now)
     with database.transaction(write=True) as connection:
         row = _leased_alert(connection, alert, current)
@@ -52,6 +53,22 @@ def _reserve(database: Database, alert: Claim, provider: Provider, now: datetime
         ).fetchone()
         if existing_attempt is not None:
             raise LeaseLost("An attempt already owns this alert lease")
+        if row["attempt_count"] == 0:
+            superseded = connection.execute(
+                """
+                UPDATE outbox SET status = 'superseded', superseded_by_repair = repair.seq,
+                    superseded_at = :current, lease_token = NULL, lease_until = NULL,
+                    next_attempt_at = NULL
+                FROM input_events AS repair
+                WHERE outbox.key = :key AND outbox.reason = 'missing_report'
+                    AND repair.job = outbox.job AND repair.slot = outbox.slot
+                    AND repair.kind = 'repair' AND repair.observed_at <= :current
+                    AND NOT EXISTS (SELECT 1 FROM attempts WHERE alert_key = outbox.key)
+                """,
+                {"current": current, "key": alert.key},
+            )
+            if superseded.rowcount == 1:
+                return False
         capability = provider.supports_idempotency
         if row["supports_idempotency"] not in (None, capability):
             raise ValueError("The provider's idempotency contract changed between attempts")
@@ -72,6 +89,7 @@ def _reserve(database: Database, alert: Claim, provider: Provider, now: datetime
             """,
             (number, status, capability, alert.key),
         )
+    return True
 
 
 def _finish(database: Database, alert: Claim, result: DeliveryResult, now: datetime) -> str:
@@ -130,7 +148,8 @@ def deliver(
     started = utc(clock())
     # Commit before any side effect. An interrupted non-idempotent dispatch
     # stays unknown; idempotent retries keep the same alert key.
-    _reserve(database, alert, provider, started)
+    if not _reserve(database, alert, provider, started):
+        return "superseded"
     try:
         result = provider.send(alert, idempotency_key=alert.key, now=started)
     except TimeoutError:

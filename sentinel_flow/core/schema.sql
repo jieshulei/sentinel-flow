@@ -1,5 +1,5 @@
 PRAGMA application_id = 0x53464C57;
-PRAGMA user_version = 1;
+PRAGMA user_version = 2;
 
 CREATE TABLE input_events (
     seq INTEGER PRIMARY KEY,
@@ -71,7 +71,7 @@ CREATE TABLE outbox (
     channel TEXT NOT NULL,
     status TEXT NOT NULL CHECK (status IN (
         'pending', 'leased', 'retry_wait', 'delivered',
-        'expired', 'dead_letter', 'delivery_unknown'
+        'expired', 'dead_letter', 'delivery_unknown', 'superseded'
     )),
     created_at TEXT NOT NULL,
     expires_at TEXT NOT NULL,
@@ -80,8 +80,16 @@ CREATE TABLE outbox (
     lease_until TEXT,
     attempt_count INTEGER NOT NULL DEFAULT 0,
     supports_idempotency INTEGER CHECK (supports_idempotency IN (0, 1)),
+    superseded_by_repair INTEGER REFERENCES input_events(seq),
+    superseded_at TEXT,
     FOREIGN KEY (job, slot) REFERENCES first_decisions(job, slot),
-    CHECK ((lease_token IS NULL) = (lease_until IS NULL))
+    CHECK ((lease_token IS NULL) = (lease_until IS NULL)),
+    CHECK (
+        (status = 'superseded' AND superseded_by_repair IS NOT NULL
+            AND superseded_at IS NOT NULL AND attempt_count = 0
+            AND lease_token IS NULL AND next_attempt_at IS NULL)
+        OR (status <> 'superseded' AND superseded_by_repair IS NULL AND superseded_at IS NULL)
+    )
 );
 CREATE INDEX outbox_ready ON outbox (status, next_attempt_at, lease_until);
 

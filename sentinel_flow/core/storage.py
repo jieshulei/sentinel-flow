@@ -6,7 +6,7 @@ from contextlib import closing, contextmanager
 from pathlib import Path
 
 APPLICATION_ID = 0x53464C57
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 class Database:
@@ -36,6 +36,10 @@ class Database:
                 connection.execute("BEGIN IMMEDIATE" if write else "BEGIN")
                 application = connection.execute("PRAGMA application_id").fetchone()[0]
                 version = connection.execute("PRAGMA user_version").fetchone()[0]
-                if (application, version) != (APPLICATION_ID, SCHEMA_VERSION):
-                    raise ValueError("Expected a Sentinel Flow v1 database")
+                if application != APPLICATION_ID or version not in (1, SCHEMA_VERSION):
+                    raise ValueError("Expected a Sentinel Flow v1 or v2 database")
+                if write and version != SCHEMA_VERSION:
+                    raise ValueError(
+                        "Inspect the v1 database or create a new v2 database for writes"
+                    )
                 yield connection
