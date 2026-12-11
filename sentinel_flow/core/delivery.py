@@ -4,7 +4,7 @@ import sqlite3
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Literal, Protocol
+from typing import Literal, Protocol, cast
 
 from .leases import LeaseLost, require_live
 from .model import backoff_for_attempt, stamp, utc
@@ -38,7 +38,7 @@ def _leased_alert(connection: sqlite3.Connection, alert: Claim, current: str) ->
     ).fetchone()
     if row is None:
         raise LeaseLost("Alert lease expired or was replaced")
-    return row
+    return cast(sqlite3.Row, row)
 
 
 def _reserve(database: Database, alert: Claim, provider: Provider, now: datetime) -> None:

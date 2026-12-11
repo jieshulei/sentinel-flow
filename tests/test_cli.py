@@ -16,14 +16,15 @@ class CliTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             first = Path(directory) / "first.sqlite3"
             second = Path(directory) / "second.sqlite3"
-            output = self.run_command("demo", first).stdout
+            output = self.run_command("demo", first).stdout.decode("utf-8")
             self.assertIn("worker-a          exited after receiver commit (code 75)", output)
             self.assertIn("worker-c          exited after receiver commit (code 75)", output)
             self.assertIn("SQLite evidence   first.sqlite3", output)
             self.assertNotIn(directory, output)
             self.run_command("demo", second)
-            evidence = json.loads(self.run_command("inspect", first).stdout)
-            self.assertEqual(evidence, json.loads(self.run_command("inspect", second).stdout))
+            snapshot = self.run_command("inspect", first).stdout
+            self.assertEqual(snapshot, self.run_command("inspect", second).stdout)
+            evidence = json.loads(snapshot)
             self.assertEqual(
                 [row["status"] for row in evidence["first_decisions"]],
                 ["unknown", "healthy", "unknown"],
@@ -46,8 +47,9 @@ class CliTests(unittest.TestCase):
 
             duplicate = self.run_command("demo", first, check=False)
             self.assertNotEqual(duplicate.returncode, 0)
-            self.assertIn("Database already exists", duplicate.stderr)
-            self.assertNotIn(directory, duplicate.stderr)
+            duplicate_error = duplicate.stderr.decode("utf-8")
+            self.assertIn("Database already exists", duplicate_error)
+            self.assertNotIn(directory, duplicate_error)
             self.assertEqual(evidence, json.loads(self.run_command("inspect", first).stdout))
 
     def test_path_error_hides_the_local_parent_directory(self) -> None:
@@ -56,17 +58,17 @@ class CliTests(unittest.TestCase):
             obstruction.touch()
             failed = self.run_command("demo", obstruction / "demo.sqlite3", check=False)
             self.assertNotEqual(failed.returncode, 0)
-            self.assertIn("Cannot access demo.sqlite3", failed.stderr)
-            self.assertNotIn(directory, failed.stderr)
+            error = failed.stderr.decode("utf-8")
+            self.assertIn("Cannot access demo.sqlite3", error)
+            self.assertNotIn(directory, error)
 
     def run_command(
         self, command: str, db: Path, *, check: bool = True
-    ) -> subprocess.CompletedProcess[str]:
+    ) -> subprocess.CompletedProcess[bytes]:
         return subprocess.run(
             (sys.executable, "-B", "-S", "-m", "sentinel_flow", command, "--db", str(db)),
             cwd=REPOSITORY,
             capture_output=True,
-            encoding="utf-8",
             check=check,
             timeout=30,
         )

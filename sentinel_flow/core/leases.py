@@ -3,6 +3,7 @@
 import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import cast
 
 from .model import stamp, utc
 from .storage import Database
@@ -74,4 +75,4 @@ def require_live(connection: sqlite3.Connection, lease: WorkerLease, current: st
     ).fetchone()
     if row is None:
         raise LeaseLost("Worker lease expired or changed owners")
-    return row["expires_at"]
+    return cast(str, row["expires_at"])
