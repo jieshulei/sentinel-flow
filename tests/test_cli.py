@@ -19,6 +19,8 @@ class CliTests(unittest.TestCase):
             output = self.run_command("demo", first).stdout
             self.assertIn("worker-a          exited after receiver commit (code 75)", output)
             self.assertIn("worker-c          exited after receiver commit (code 75)", output)
+            self.assertIn("SQLite evidence   first.sqlite3", output)
+            self.assertNotIn(directory, output)
             self.run_command("demo", second)
             evidence = json.loads(self.run_command("inspect", first).stdout)
             self.assertEqual(evidence, json.loads(self.run_command("inspect", second).stdout))
@@ -45,7 +47,17 @@ class CliTests(unittest.TestCase):
             duplicate = self.run_command("demo", first, check=False)
             self.assertNotEqual(duplicate.returncode, 0)
             self.assertIn("Database already exists", duplicate.stderr)
+            self.assertNotIn(directory, duplicate.stderr)
             self.assertEqual(evidence, json.loads(self.run_command("inspect", first).stdout))
+
+    def test_path_error_hides_the_local_parent_directory(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            obstruction = Path(directory) / "existing-file"
+            obstruction.touch()
+            failed = self.run_command("demo", obstruction / "demo.sqlite3", check=False)
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertIn("Cannot access demo.sqlite3", failed.stderr)
+            self.assertNotIn(directory, failed.stderr)
 
     def run_command(
         self, command: str, db: Path, *, check: bool = True

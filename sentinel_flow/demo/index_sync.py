@@ -111,4 +111,4 @@ def run_demo(path: Path) -> None:
         f"attempts={delivery['attempt_count']}"
     )
     print(f"worker-d          queued retry={retry is not None}")
-    print(f"SQLite evidence   {database.path}")
+    print(f"SQLite evidence   {path.name}")

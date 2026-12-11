@@ -2,7 +2,13 @@ __pycache__/
 .venv/
 .ruff_cache/
 runs/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
 *.sqlite3
 *.sqlite3-*
+*.log
+*.log.*
 .env
 .env.*

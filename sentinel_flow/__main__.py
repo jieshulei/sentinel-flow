@@ -3,6 +3,7 @@
 import argparse
 import json
 import sqlite3
+from errno import errorcode
 from pathlib import Path
 
 from .core.ledger import verify_ledger
@@ -46,9 +47,14 @@ def main() -> int:
             run_demo(args.db)
         else:
             print(json.dumps(inspect(Database(args.db)), ensure_ascii=False, indent=2))
-    except FileExistsError:
-        parser.exit(1, f"Database already exists: {args.db}. Use inspect or choose a new --db.\n")
-    except (OSError, RuntimeError, ValueError, sqlite3.Error) as error:
+    except OSError as error:
+        if isinstance(error, FileExistsError) and args.db.exists():
+            parser.exit(
+                1, f"Database already exists: {args.db.name}. Use inspect or choose a new --db.\n"
+            )
+        reason = errorcode.get(error.errno or 0, type(error).__name__)
+        parser.exit(1, f"Cannot access {args.db.name}: {reason}\n")
+    except (RuntimeError, ValueError, sqlite3.Error) as error:
         parser.exit(1, f"{error}\n")
     return 0
 
