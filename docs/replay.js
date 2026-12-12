@@ -114,3 +114,17 @@ $("#play").onclick=()=>{
   render();
 };
 select(0);
+
+const {index, stress} = window.results;
+$("#search").textContent = `索引 ${index.indexed} 份 Markdown 文档，搜索“幂等键”命中 ${index.matches.join("、")}。第一批 ${index.late_count} 份的报告被故意延迟，核验后取消过时告警，下一轮正确算出新增 ${index.delta} 份。`;
+$("#index-log").textContent = JSON.stringify(index, null, 2);
+$("#stress").textContent = `${stress.threads} 个线程，${stress.rounds} 轮共 ${stress.alerts} 条告警。${stress.repair} 条在发送前取消，其余 ${stress.receipts} 条各有一条模拟收件记录。每条告警都核对了状态、尝试次数和收件数。`;
+for(const row of [
+  ["收件后超时，支持去重",stress.retry,"重试后确认"],
+  ["收件后超时，不支持去重",stress.unknown,"待核对"],
+  ["领取后中断，已补齐",stress.repair,"取消告警"],
+  ["领取后中断，仍缺报",stress.abandoned,"接管后发送"]
+]){
+  const tr=$("tbody").insertRow();
+  for(const field of row) tr.insertCell().textContent=field;
+}

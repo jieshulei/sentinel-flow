@@ -8,7 +8,7 @@
 
 [![进程崩溃回放，发送两次，模拟收件箱只有一条记录](docs/preview.png)](https://jieshulei.github.io/sentinel-flow/)
 
-演示使用合成报告、单机 SQLite 和模拟收件端。网页回放 Python 实际运行生成的[账本](docs/data.js)，可以逐步查看，浏览器不会外发消息。项目不执行文档索引。
+演示使用合成报告、单机 SQLite 和模拟收件端。网页回放 Python 实际运行生成的[账本](docs/data.js)，可以逐步查看，浏览器不会外发消息。还可以[用仓库文档实际建索引、查关键词，或批量复现故障](#两项可复现实验)。
 
 ## 四个故障，四个决定
 
@@ -61,6 +61,32 @@ Slot   Delivery             Attempts   Inbox
 python -B -m sentinel_flow inspect --db runs/index-demo.sqlite3
 python -B -m unittest discover -s tests -v
 ~~~
+
+## 两项可复现实验
+
+**用真实文档产生报告。** 用 SQLite FTS5 在内存中分两批索引本仓库的 3 份 Markdown，搜索“幂等键”命中 `architecture.md`。第一批的 2 份文档计数故意晚报，核对文件快照后取消尚未发出的告警。第二批共 3 份，新增 1 份。索引和检索真实执行，报告时点由演示时钟驱动。
+
+~~~sh
+python -B -m sentinel_flow index --source docs --query 幂等键 --db runs/docs.sqlite3
+python -B -m sentinel_flow inspect --db runs/docs.sqlite3
+~~~
+
+仅 `index` 需要 SQLite 支持 [FTS5 trigram](https://www.sqlite.org/fts5.html#the_trigram_tokenizer)。也可传入自己的小目录。只读取该层的 UTF-8 Markdown 常规文件，至少 2 份，搜索短语至少 3 个字符。终端返回命中的文件名，监控库不保存正文、文件名或查询。
+
+**并发注入混合故障。** 每轮 8 个线程共享一个有效 Worker 身份，竞争 100 条告警。首轮领取后让租约到期，下一位 Worker 再处理符合条件的消息。5 轮共 500 条，逐条比对状态、尝试次数和模拟收件数。
+
+~~~sh
+python -B -m sentinel_flow stress --rounds 5
+~~~
+
+| 故障 | 告警数 | 发送尝试 | 模拟收件 | 最终处理 |
+|---|---:|---:|---:|---|
+| 支持去重，收件后超时 | 125 | 250 | 125 | 同键重试后确认 |
+| 不支持去重，收件后超时 | 125 | 125 | 125 | 待核对 |
+| 领取后中断，报告已补齐 | 125 | 0 | 0 | 取消过时提醒 |
+| 领取后中断，仍然缺报 | 125 | 125 | 125 | 接管后发送 |
+
+[实验回执](docs/results.js) · [故障注入与逐条校验](sentinel_flow/demo/stress.py) · [网页数据回归测试](tests/test_experiments.py)
 
 ## 项目来源与我的工作
 

@@ -8,7 +8,7 @@
 <a href="https://github.com/jieshulei/sentinel-flow">GitHub 源码 ↗</a></div></header>
 <main class="wrap">
 <h1>告警故障回放</h1>
-<p>知识库每分钟上报一次文档总数。超过 10 秒没收到报告，就会触发告警。接下来会发生什么？</p>
+<p>知识库每分钟上报一次文档总数。到第 10 秒仍没收到报告，就会触发告警。<a href="#experiments">查看两项实验 ↓</a></p>
 <nav aria-label="故障场景"></nav>
 <article>
 <div id="question"></div>
@@ -18,8 +18,25 @@
 <aside aria-live="polite"><small id="label"></small><h2 id="result"></h2><div id="numbers"></div><p id="why"></p>
 <details><summary>查看本场景账本</summary><pre tabindex="0"></pre></details></aside>
 </article>
-<footer>合成数据 · UTC · 本机 Python 运行记录回放，浏览器不会发送消息。 <a href="https://github.com/jieshulei/sentinel-flow/blob/main/docs/architecture.md">实现与复现 ↗</a></footer>
+<div id="experiments">
+<h2>两项本地实验</h2>
+<p>上方回放使用合成报告。下面把实际文件接入同一套监控逻辑，再单独检查批量故障。</p>
+<div class="report">
+<h3>仓库文档检索</h3>
+<div><p id="search"></p>
+<details><summary>查看索引命令与结果</summary><pre tabindex="0">python -B -m sentinel_flow index --source docs --query 幂等键 --db runs/docs.sqlite3</pre><pre id="index-log" tabindex="0"></pre></details>
+</div></div>
+<div class="report">
+<h3>并发故障验证</h3>
+<div><p id="stress"></p>
+<details><summary>查看故障分组与命令</summary>
+<table><thead><tr><th>模拟故障</th><th>告警数</th><th>处理结果</th></tr></thead><tbody></tbody></table>
+<pre tabindex="0">python -B -m sentinel_flow stress --rounds 5</pre>
+<a href="https://github.com/jieshulei/sentinel-flow/blob/main/tests/test_experiments.py">查看自动化验证 ↗</a></details>
+</div></div>
+</div>
+<footer>UTC · 本机 Python 运行记录回放，浏览器不会发送消息。 <a href="https://github.com/jieshulei/sentinel-flow/blob/main/docs/architecture.md">实现与复现 ↗</a></footer>
 <noscript>请启用 JavaScript 或前往 GitHub 查看演示记录。</noscript>
 </main>
-<script src="data.js"></script><script src="replay.js"></script>
+<script src="data.js"></script><script src="results.js"></script><script src="replay.js"></script>
 </html>

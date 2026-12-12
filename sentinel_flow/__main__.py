@@ -8,7 +8,9 @@ from pathlib import Path
 
 from .core.ledger import verify_ledger
 from .core.storage import Database
+from .demo.documents import run_index
 from .demo.index_sync import run_demo
+from .demo.stress import run_stress
 
 
 def inspect(database: Database) -> dict[str, list[dict[str, object]]]:
@@ -41,19 +43,30 @@ def main() -> int:
     demo.add_argument("--db", type=Path, default=Path("runs/index-demo.sqlite3"))
     evidence = commands.add_parser("inspect", help="print the SQLite evidence as JSON")
     evidence.add_argument("--db", type=Path, required=True)
+    index = commands.add_parser("index", help="index local Markdown and replay a delayed report")
+    index.add_argument("--source", type=Path, required=True)
+    index.add_argument("--query", required=True, help="literal phrase, three or more characters")
+    index.add_argument("--db", type=Path, required=True)
+    stress = commands.add_parser("stress", help="exercise 100 mixed failures per round")
+    stress.add_argument("--rounds", type=int, default=5)
     args = parser.parse_args()
     try:
         if args.command == "demo":
             run_demo(args.db)
+        elif args.command == "index":
+            print(json.dumps(run_index(args.source, args.query, args.db), indent=2))
+        elif args.command == "stress":
+            print(json.dumps(run_stress(args.rounds), indent=2))
         else:
             print(json.dumps(inspect(Database(args.db)), ensure_ascii=False, indent=2))
     except OSError as error:
-        if isinstance(error, FileExistsError) and args.db.exists():
+        if args.command != "stress" and isinstance(error, FileExistsError) and args.db.exists():
             parser.exit(
                 1, f"Database already exists: {args.db.name}. Use inspect or choose a new --db.\n"
             )
         reason = errorcode.get(error.errno or 0, type(error).__name__)
-        parser.exit(1, f"Cannot access {args.db.name}: {reason}\n")
+        target = args.db.name if args.command in {"demo", "inspect"} else "local files"
+        parser.exit(1, f"Cannot access {target}: {reason}\n")
     except (RuntimeError, ValueError, sqlite3.Error) as error:
         parser.exit(1, f"{error}\n")
     return 0

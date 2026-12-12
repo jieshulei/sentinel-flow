@@ -65,3 +65,12 @@ button{padding:9px 10px}.controls{gap:5px}li button{gap:8px;padding:9px 4px}
   h2{font-size:20px;margin:3px 0 8px}
   #numbers b{font-size:23px}
 }
+
+#experiments{margin-top:30px;scroll-margin-top:20px}
+.report{display:grid;grid-template-columns:22% minmax(0,1fr);border-top:1px solid #ccd8e8;margin-top:18px;padding:18px 0 2px;gap:12px}
+.report h3{margin:0;font-size:17px}
+.report details{margin-top:6px;border:none;padding-top:2px}
+.report pre{background:#e9eff7;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;color:#294361;margin:12px 0}
+td,th{text-align:left;border-bottom:1px solid #d7e1ef;padding:8px 3px}
+@media(max-width:780px){.report{grid-template-columns:minmax(0,1fr);gap:6px}}
