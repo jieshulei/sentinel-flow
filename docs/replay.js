@@ -125,6 +125,27 @@ for(const row of [
   ["领取后中断，已补齐",stress.repair,"取消告警"],
   ["领取后中断，仍缺报",stress.abandoned,"接管后发送"]
 ]){
-  const tr=$("tbody").insertRow();
+  const tr=$("#experiments tbody").insertRow();
   for(const field of row) tr.insertCell().textContent=field;
 }
+
+function showTimeout(when){
+  const before = when === "before";
+  const rows = window.timeouts[when];
+  $("#before").setAttribute("aria-pressed",before);
+  $("#after").setAttribute("aria-pressed",!before);
+  $("#fault").textContent = before ? "首次请求没有写入收件箱，发送端超时。" : "首次请求已写入收件箱，但回执丢失。";
+  $("#matrix").replaceChildren();
+  for(const [name,row] of [["直接重发",rows.blind],["停止重发",rows.stop],["同键去重重试",rows.deduplicate]]){
+    const tr=$("#matrix").insertRow();
+    for(const field of [name,row.attempts+" 次",row.receipts+" 条",row.final==="delivered"?"拿到回执":"待核对"]){
+      tr.insertCell().textContent=field;
+    }
+    if(row.receipts!==1) tr.classList.add("risk");
+  }
+  $("#trade").textContent = before ? "停止重发会漏发。发送端保留待核对状态，实际收件数为零。" : "直接重发会重复。拿到第二次回执，也无法说明只送达过一次。";
+  $("#timeout-log").textContent=JSON.stringify(rows,null,2);
+}
+$("#before").onclick=()=>showTimeout("before");
+$("#after").onclick=()=>showTimeout("after");
+showTimeout("after");

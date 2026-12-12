@@ -18,7 +18,7 @@ class SimulatedInbox:
         database: Database,
         *,
         supports_idempotency: bool = True,
-        fault: Literal["none", "timeout", "exit"] = "none",
+        fault: Literal["none", "timeout", "before_timeout", "exit"] = "none",
     ) -> None:
         self.database = database
         self.channel = "local_inbox" if supports_idempotency else "one_shot_inbox"
@@ -26,6 +26,8 @@ class SimulatedInbox:
         self.fault = fault
 
     def send(self, alert: Claim, *, idempotency_key: str, now: datetime) -> DeliveryResult:
+        if self.fault == "before_timeout":
+            raise TimeoutError("No acknowledgement received")
         key = idempotency_key if self.supports_idempotency else None
         with self.database.transaction(write=True) as connection:
             row = connection.execute(
@@ -47,5 +49,5 @@ class SimulatedInbox:
             # Only used in the demo's child process, after the receive commits.
             os._exit(SIMULATED_CRASH_EXIT)
         if self.fault == "timeout":
-            raise TimeoutError("The fake receiver accepted the alert and lost the acknowledgement")
+            raise TimeoutError("No acknowledgement received")
         return DeliveryResult("delivered", receipt)

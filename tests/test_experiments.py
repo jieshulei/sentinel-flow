@@ -32,6 +32,21 @@ class Experiments(unittest.TestCase):
         self.source = Path(folder.name)
         self.db = self.source / "book.sqlite3"
 
+    def test_timeout_matrix_matches_inbox_and_published_replay(self) -> None:
+        matrix = command("timeouts")
+        snapshot = (ROOT / "docs/timeouts.js").read_text(encoding="utf-8")
+        self.assertEqual(matrix, json.loads(snapshot.removeprefix("window.timeouts = ")))
+        for timing, blind, stopped in (("before", 1, 0), ("after", 2, 1)):
+            for policy, expected in {
+                "blind": ("timeout", "delivered", 2, blind),
+                "stop": ("delivery_unknown", "delivery_unknown", 1, stopped),
+                "deduplicate": ("retry_wait", "delivered", 2, 1),
+            }.items():
+                row = matrix[timing][policy]
+                self.assertEqual(
+                    (row["first"], row["final"], row["attempts"], row["receipts"]), expected
+                )
+
     def test_markdown_search_and_report_match_page(self) -> None:
         result = command("index", "--source", "docs", "--query", "幂等键", "--db", str(self.db))
         self.assertEqual(result, REPORT["index"])

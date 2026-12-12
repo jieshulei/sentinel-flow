@@ -74,3 +74,13 @@ button{padding:9px 10px}.controls{gap:5px}li button{gap:8px;padding:9px 4px}
 table{width:100%;border-collapse:collapse;color:#294361;margin:12px 0}
 td,th{text-align:left;border-bottom:1px solid #d7e1ef;padding:8px 3px}
 @media(max-width:780px){.report{grid-template-columns:minmax(0,1fr);gap:6px}}
+
+#timeouts{background:white;border:1px solid #d7e1ef;border-radius:15px;margin:24px 0;padding:clamp(12px,3vw,30px);scroll-margin-top:16px}
+#timeouts h2{margin-top:0}
+#timeouts small{display:block;margin-top:8px}
+.switch{display:flex;gap:6px;margin:15px 0}
+.switch button[aria-pressed=true]{background:#2452cc;color:white}
+#matrix td{font-size:15px;padding:10px 3px}
+#matrix .risk,#trade{color:#903b09;font-weight:600}
+#matrix .risk{background:#fff4e6}
+@media(max-width:480px){#matrix td,#timeouts th{font-size:13px;padding:9px 2px}#timeouts h2{font-size:18px}#timeouts pre{white-space:pre-wrap;overflow-wrap:anywhere}}

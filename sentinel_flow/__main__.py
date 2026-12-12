@@ -11,6 +11,7 @@ from .core.storage import Database
 from .demo.documents import run_index
 from .demo.index_sync import run_demo
 from .demo.stress import run_stress
+from .demo.timeouts import compare_timeouts
 
 
 def inspect(database: Database) -> dict[str, list[dict[str, object]]]:
@@ -49,18 +50,21 @@ def main() -> int:
     index.add_argument("--db", type=Path, required=True)
     stress = commands.add_parser("stress", help="exercise 100 mixed failures per round")
     stress.add_argument("--rounds", type=int, default=5)
+    commands.add_parser("timeouts", help="compare retries before and after receiver commit")
     args = parser.parse_args()
     try:
         if args.command == "demo":
             run_demo(args.db)
         elif args.command == "index":
             print(json.dumps(run_index(args.source, args.query, args.db), indent=2))
+        elif args.command == "timeouts":
+            print(json.dumps(compare_timeouts(), indent=2))
         elif args.command == "stress":
             print(json.dumps(run_stress(args.rounds), indent=2))
         else:
             print(json.dumps(inspect(Database(args.db)), ensure_ascii=False, indent=2))
     except OSError as error:
-        if args.command != "stress" and isinstance(error, FileExistsError) and args.db.exists():
+        if hasattr(args, "db") and isinstance(error, FileExistsError) and args.db.exists():
             parser.exit(
                 1, f"Database already exists: {args.db.name}. Use inspect or choose a new --db.\n"
             )

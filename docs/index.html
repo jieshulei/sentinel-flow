@@ -8,7 +8,7 @@
 <a href="https://github.com/jieshulei/sentinel-flow">GitHub 源码 ↗</a></div></header>
 <main class="wrap">
 <h1>告警故障回放</h1>
-<p>知识库每分钟上报一次文档总数。到第 10 秒仍没收到报告，就会触发告警。<a href="#experiments">查看两项实验 ↓</a></p>
+<p>知识库每分钟上报一次文档总数。到第 10 秒仍没收到报告，就会触发告警。<a href="#timeouts">超时该重发吗？↓</a>　<a href="#experiments">查看两项实验 ↓</a></p>
 <nav aria-label="故障场景"></nav>
 <article>
 <div id="question"></div>
@@ -18,6 +18,20 @@
 <aside aria-live="polite"><small id="label"></small><h2 id="result"></h2><div id="numbers"></div><p id="why"></p>
 <details><summary>查看本场景账本</summary><pre tabindex="0"></pre></details></aside>
 </article>
+<div id="timeouts">
+<h2>同样是超时，重发的代价有多大？</h2>
+<p>发送端只知道没拿到回执。切换首次超时的位置，看看模拟收件箱实际留下了几条消息。</p>
+<div class="switch" role="group" aria-label="首次超时位置">
+<button id="before">收件前超时</button><button id="after">收件后超时</button>
+</div>
+<div aria-live="polite">
+<p id="fault"></p>
+<table><thead><tr><th>处理策略</th><th>尝试</th><th>收件</th><th>发送端</th></tr></thead><tbody id="matrix"></tbody></table>
+<p id="trade"></p>
+</div>
+<small>前两行的渠道不去重，第三行需要接收端支持去重。假设重试成功，六组结果来自独立临时数据库。</small>
+<details><summary>查看复现命令和本组记录</summary><pre>python -B -m sentinel_flow timeouts</pre><pre id="timeout-log" tabindex="0"></pre></details>
+</div>
 <div id="experiments">
 <h2>两项本地实验</h2>
 <p>上方回放使用合成报告。下面把实际文件接入同一套监控逻辑，再单独检查批量故障。</p>
@@ -38,5 +52,5 @@
 <footer>UTC · 本机 Python 运行记录回放，浏览器不会发送消息。 <a href="https://github.com/jieshulei/sentinel-flow/blob/main/docs/architecture.md">实现与复现 ↗</a></footer>
 <noscript>请启用 JavaScript 或前往 GitHub 查看演示记录。</noscript>
 </main>
-<script src="data.js"></script><script src="results.js"></script><script src="replay.js"></script>
+<script src="data.js"></script><script src="results.js"></script><script src="timeouts.js"></script><script src="replay.js"></script>
 </html>
