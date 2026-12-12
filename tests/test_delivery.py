@@ -50,6 +50,47 @@ class DeliveryTests(unittest.TestCase):
         assert alert is not None
         return alert
 
+    def test_blind_retry_vs_reserved_send_after_same_timeout(self) -> None:
+        sink = SimulatedInbox(self.db, supports_idempotency=False, fault="timeout")
+        worker = self.worker()
+        decide(self.db, "blind", SLOT, START, channel=sink.channel)
+        baseline = self.alert(worker)
+        with self.assertRaises(TimeoutError):
+            sink.send(baseline, idempotency_key=baseline.key, now=START)
+        SimulatedInbox(self.db, supports_idempotency=False).send(
+            baseline, idempotency_key=baseline.key, now=START + SECOND
+        )
+        decide(self.db, "guarded", SLOT, START, channel=sink.channel)
+        guarded = self.alert(worker)
+        self.assertEqual(deliver(self.db, guarded, sink, clock=lambda: START), "delivery_unknown")
+        takeover = START + LEASE_TIME
+        fresh = self.worker("worker-b", takeover)
+        # The baseline bypassed the outbox, so only its stale claim is recoverable.
+        self.assertEqual(self.alert(fresh, takeover).key, baseline.key)
+        self.assertIsNone(claim(self.db, fresh, takeover))
+        with self.db.transaction() as conn:
+            counts = dict(
+                conn.execute("SELECT alert_key,count(*) FROM receiver_inbox GROUP BY alert_key")
+            )
+        self.assertEqual(counts, {baseline.key: 2, guarded.key: 1})
+
+    def test_concurrent_batch_claims(self) -> None:
+        for i in range(100):
+            decide(self.db, f"job-{i}", SLOT, START)
+        worker = self.worker()
+        barrier = Barrier(8, timeout=10)
+
+        def drain() -> list[str]:
+            barrier.wait()
+            keys = []
+            while (item := claim(self.db, worker, START)) is not None:
+                keys.append(item.key)
+            return keys
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            keys = [key for batch in pool.map(lambda _: drain(), range(8)) for key in batch]
+        self.assertEqual((len(keys), len(set(keys))), (100, 100))
+
     def test_worker_heartbeat_extends_ownership_and_fences_old_generation(self) -> None:
         first = self.worker()
         heartbeat_at = START + LEASE_TIME - SECOND

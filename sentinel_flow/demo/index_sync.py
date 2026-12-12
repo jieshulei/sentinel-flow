@@ -111,4 +111,32 @@ def run_demo(path: Path) -> None:
         f"attempts={delivery['attempt_count']}"
     )
     print(f"worker-d          queued retry={retry is not None}")
+    # Leave a claim unfinished, then repair the report before the next worker sends.
+    slot = missing + PERIOD
+    start = slot + GRACE
+    decide(database, JOB, slot, start)
+    owner = acquire(database, "worker-e", start)
+    if owner is None or (old := claim(database, owner, start)) is None:
+        raise RuntimeError("Expected a pending alert")
+    offer_report(database, JOB, slot, start + timedelta(seconds=1), 142)
+    verify_backfill(database, JOB, slot, start + timedelta(seconds=2), 142)
+    resume = start + LEASE_TIME
+    successor = acquire(database, "worker-f", resume)
+    if successor is None or (fresh := claim(database, successor, resume)) is None:
+        raise RuntimeError("Expected takeover of the repaired alert")
+    if fresh.key != old.key or fresh.token == old.token:
+        raise RuntimeError("Unexpected takeover identity")
+    result = deliver(database, fresh, SimulatedInbox(database), clock=lambda: resume)
+    if result != "superseded":
+        raise RuntimeError("Repaired alert was not suppressed")
+
+    with _reopen(path).transaction() as connection:
+        rows = connection.execute("""
+            SELECT substr(slot,12,5), status, attempt_count,
+                   (SELECT count(*) FROM receiver_inbox WHERE alert_key = outbox.key)
+            FROM outbox ORDER BY slot
+        """).fetchall()
+    print("\nSlot   Delivery             Attempts   Inbox")
+    for minute, state, attempts, received in rows:
+        print(f"{minute}  {state:20} {attempts:8} {received:7}")
     print(f"SQLite evidence   {path.name}")

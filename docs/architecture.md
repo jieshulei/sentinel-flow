@@ -33,3 +33,26 @@
 ## 开发检查
 
 [CI](../.github/workflows/ci.yml) 在 Windows 和 Ubuntu 上使用 Python 3.11，运行 Ruff、mypy 和现有测试。CLI 测试比较两次演示的 `inspect` 原始输出。Ruff 和 mypy 在 [开发依赖](../requirements-dev.txt) 中单独列出。
+
+## 如何复核网页
+
+网页直接读取 [data.js](data.js)，可以离线打开 [index.html](index.html)。网页按场景筛选账本，时间线的文字描述来自演示脚本。进程退出由子进程退出码验证。首判、时间、收件数和发送次数可在账本里核对。10:03 的领取中断通过放弃领取模拟，10:00 和 10:02 则实际退出子进程。
+
+[CLI 测试](../tests/test_cli.py)用两份临时库验证输出一致，再把解析后的账本和网页数据逐字段比较。更新演示后可以在仓库根目录重新生成网页数据，仅使用下列命令创建的全新合成库。
+
+~~~sh
+python -B -m sentinel_flow demo --db runs/web.sqlite3
+python -B -c "import pathlib,subprocess,sys; data=subprocess.check_output([sys.executable,'-B','-m','sentinel_flow','inspect','--db','runs/web.sqlite3'],text=True); pathlib.Path('docs/data.js').write_text('window.ledger = '+data,encoding='utf-8')"
+~~~
+
+## 两个取舍与对应实验
+
+选择 SQLite 是为了让读者只用标准库就能在一个事务内提交判断与告警，同时通过独立连接复现竞争。接收端另开事务，故意允许收件后回执丢失。两边共用一个本机数据库文件，无法据此推断真实网络分区下的可用性。
+
+进程租约不能撤回已经发出的请求。选择是否重试之前必须确认接收端是否按键去重。非幂等对照使用相同故障点和不同消息标识，直接调用模拟渠道的组超时后再发一次，受保护组走完整投递和过期接管流程。实验仅比较收件记录数。
+
+~~~sh
+python -B -m unittest discover -s tests -k blind_retry -k concurrent_batch -v
+~~~
+
+并发用例在固定时钟下让 8 个线程共享同一个有效 Worker 身份，竞争 100 条消息。检查领取总数与唯一键数。进程间接管由演示和其他租约测试分别验证。

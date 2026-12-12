@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sentinel Flow · 告警故障回放</title>
+<link rel="stylesheet" href="style.css">
+<header><div class="wrap"><strong><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2858da"/><path d="M4 17h6l4-9 4 16 4-9 2 2h4" stroke="white" stroke-width="2.4" fill="none"/></svg>Sentinel Flow</strong>
+<a href="https://github.com/jieshulei/sentinel-flow">GitHub 源码 ↗</a></div></header>
+<main class="wrap">
+<h1>告警故障回放</h1>
+<p>知识库每分钟上报一次文档总数。超过 10 秒没收到报告，就会触发告警。接下来会发生什么？</p>
+<nav aria-label="故障场景"></nav>
+<article>
+<div id="question"></div>
+<div id="flow" aria-label="处理流程"></div>
+<section><div class="controls"><button id="play">▶　重新播放</button><button id="prev">上一步</button><button id="next">下一步</button><small id="progress"></small></div>
+<ol aria-label="事件时间线"></ol></section>
+<aside aria-live="polite"><small id="label"></small><h2 id="result"></h2><div id="numbers"></div><p id="why"></p>
+<details><summary>查看本场景账本</summary><pre tabindex="0"></pre></details></aside>
+</article>
+<footer>合成数据 · UTC · 本机 Python 运行记录回放，浏览器不会发送消息。 <a href="https://github.com/jieshulei/sentinel-flow/blob/main/docs/architecture.md">实现与复现 ↗</a></footer>
+<noscript>请启用 JavaScript 或前往 GitHub 查看演示记录。</noscript>
+</main>
+<script src="data.js"></script><script src="replay.js"></script>
+</html>

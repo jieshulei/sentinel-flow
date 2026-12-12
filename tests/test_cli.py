@@ -27,23 +27,29 @@ class CliTests(unittest.TestCase):
             evidence = json.loads(snapshot)
             self.assertEqual(
                 [row["status"] for row in evidence["first_decisions"]],
-                ["unknown", "healthy", "unknown"],
+                ["unknown", "healthy", "unknown", "unknown"],
             )
             self.assertEqual(evidence["first_decisions"][1]["delta"], 6)
             self.assertEqual(
                 [(row["status"], row["attempt_count"]) for row in evidence["outbox"]],
-                [("delivered", 2), ("delivery_unknown", 1)],
+                [("delivered", 2), ("delivery_unknown", 1), ("superseded", 0)],
             )
             self.assertEqual(
                 [row["outcome"] for row in evidence["attempts"]],
                 ["started", "delivered", "ambiguous"],
             )
             counts = Counter(row["alert_key"] for row in evidence["simulated_receiver"])
-            self.assertEqual(counts, {row["key"]: 1 for row in evidence["outbox"]})
+            self.assertEqual(counts, {row["key"]: 1 for row in evidence["outbox"][:2]})
             self.assertEqual(
                 evidence["attempts"][1]["receipt"], str(evidence["simulated_receiver"][0]["id"])
             )
             self.assertIsNone(evidence["attempts"][2]["receipt"])
+
+            self.assertEqual(
+                evidence["outbox"][2]["superseded_by_repair"], evidence["input_events"][-1]["seq"]
+            )
+            published = (REPOSITORY / "docs" / "data.js").read_text(encoding="utf-8")
+            self.assertEqual(json.loads(published.removeprefix("window.ledger = ")), evidence)
 
             duplicate = self.run_command("demo", first, check=False)
             self.assertNotEqual(duplicate.returncode, 0)

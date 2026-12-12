@@ -1,0 +1,67 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7fb;color:#142845;font:16px/1.65 "Segoe UI","Microsoft YaHei",sans-serif}
+.wrap{width:min(1080px,92%);margin:auto}
+header{background:white;border-bottom:1px solid #dae2ec}
+header .wrap,strong,nav,.controls,#numbers,footer{display:flex;align-items:center}
+header .wrap,footer{justify-content:space-between}
+header .wrap{height:68px}
+strong{gap:10px;font:bold 21px Arial;letter-spacing:-.5px}
+a{color:#2052be;font-size:14px;text-decoration:none}
+a:hover{text-decoration:underline}
+h1{font-size:clamp(27px,3vw,36px);line-height:1.3;margin:32px 0 6px}
+p{margin:0;color:#4b6079}
+nav{gap:8px;margin:24px 0 14px}
+button,summary{cursor:pointer}
+button{border:1px solid #ccd8e8;background:white;color:#294361;font:inherit;font-size:14px;border-radius:7px;padding:9px 15px}
+button:enabled:hover{border-color:#3262d2;color:#164ac8}
+button:disabled{opacity:.45;cursor:default}
+nav button{flex:1;font-weight:600;font-size:16px}
+nav button[aria-pressed=true],#play{background:#2452cc;color:white;border-color:#2452cc}
+nav button[aria-pressed=true]:hover,#play:hover{background:#1641b4;color:white}
+article{display:grid;grid-template-columns:56% 44%;border:1px solid #d7e1ef;border-radius:15px;background:white;overflow:hidden;box-shadow:0 6px 22px #152c5508}
+#question,#flow{grid-column:1/-1;background-color:#112642;color:white}
+#question{padding:22px 32px 0;font-size:21px;font-weight:600}
+#flow{display:flex;align-items:center;padding:22px 4% 26px;background-image:radial-gradient(#abcaff20 1px,transparent 1px);background-size:14px 14px}
+.node{flex:0 0 18%;display:grid;justify-items:center;gap:4px;font-size:14px}
+.node svg{width:46px;height:46px;padding:10px;background:#223d60;border-radius:12px;stroke:#aec5e6;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;fill:none}
+.node.on svg{background:#d7f8ee;stroke:#00644f}
+.node.warn svg{background:#ffe7c9;stroke:#a54b06}
+.line{flex:1;border-top:2px dashed #57708e;position:relative;margin-bottom:24px}
+.line:after{content:"";position:absolute;right:0;top:-5px;border:solid #94afd2;border-width:2px 2px 0 0;width:6px;height:6px;transform:rotate(45deg)}
+.line.on{border-top:2px solid #77dbbf}
+section,aside{padding:25px 30px;min-width:0}
+aside{border-left:1px solid #dee6f2;background:#f9fbfe}
+.controls{gap:8px}
+small,footer{color:#536783;font-size:14px}
+#progress{margin-left:auto}
+ol{padding:0;margin:16px 0 0;list-style:none}
+li button{display:flex;gap:15px;text-align:left;width:100%;border:1px solid transparent;padding:10px 8px;color:#576980}
+time{font:14px/1.7 Consolas,monospace}
+li button[aria-current=step]{background:#eaf1ff;color:#1749b6;font-weight:600}
+h2{margin:6px 0 12px;font-size:23px;line-height:1.4}
+#numbers{gap:30px;margin-bottom:14px}
+#numbers b{display:block;font:600 29px/1.3 Consolas,monospace;color:#126454}
+aside p{font-size:15px;min-height:76px}
+details{margin-top:14px;border-top:1px solid #dce5ef;padding-top:12px;color:#2052be;font-size:14px}
+pre{overflow:auto;max-height:300px;color:#213752;font-size:13px}
+footer{margin:18px 0 32px;flex-wrap:wrap;gap:8px}
+@media(max-width:780px){
+article{display:block}nav{display:grid;grid-template-columns:1fr 1fr;margin-top:18px}
+nav button{font-size:15px}header .wrap{height:56px}strong{font-size:18px}
+h1{margin-top:20px}p{font-size:15px}
+section,aside{padding:16px 12px}aside{border-left:0;border-top:1px solid #dee6f2}
+#question{padding:16px 15px 0;font-size:18px}#flow{padding:16px 2%}
+.node{flex-basis:22%;font-size:12px}.node svg{width:38px;height:38px;padding:8px}
+button{padding:9px 10px}.controls{gap:5px}li button{gap:8px;padding:9px 4px}
+#numbers{gap:16px}aside p{min-height:0}footer{font-size:12px}
+}
+@media(max-width:360px){.controls button{padding:9px 6px}#progress{font-size:12px}}
+
+@media(max-width:780px){
+  article{display:flex;flex-direction:column}
+  section{order:1;border-top:1px solid #dee6f2}
+  #numbers{margin-bottom:8px}
+  aside{padding:14px 16px}
+  h2{font-size:20px;margin:3px 0 8px}
+  #numbers b{font-size:23px}
+}
