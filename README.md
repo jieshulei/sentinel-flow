@@ -1,5 +1,7 @@
 # Sentinel Flow · 定时任务监控与告警恢复
 
+[![CI](https://github.com/jieshulei/sentinel-flow/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jieshulei/sentinel-flow/actions/workflows/ci.yml)
+
 **告警已经送达，发送进程却在记下回执前崩溃。重启后，该不该再发一次？**
 
 [**打开交互演示 →**](https://jieshulei.github.io/sentinel-flow/)　·　[运行 Python 示例](#本地复现)　·　[查看实现](docs/architecture.md)　·　[开发分工](#项目来源与我的工作)
