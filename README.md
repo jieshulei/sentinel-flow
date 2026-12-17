@@ -14,7 +14,7 @@
 
 ## 发送顺序会改变什么？
 
-[打开补发实验的使用说明与实测记录](recovery_lab/README.md) · [离线页面文件](docs/recovery.html)
+[**在线体验告警补发实验 →**](https://jieshulei.github.io/sentinel-flow/recovery.html) · [使用说明与实测记录](recovery_lab/README.md) · [离线页面文件](docs/recovery.html)
 
 把发送登记放在收件提交之后，进程可能在两步之间退出。接管后再发一次，账本里只有一次发送记录，收件箱里却有两条。提前登记可以留下尝试证据，但当第一笔写入没有提交时，停止补发又会漏收。
 
