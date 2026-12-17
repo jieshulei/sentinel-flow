@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sentinel Flow · 告警补发实验</title>
+<style>/*GLASS_CSS*/</style>
+<style>
+.casegroup{display:grid;gap:3px}.caseitem{height:45px;gap:12px;font-size:14px;padding-left:9px}.caseitem b,.code{font-family:ui-monospace,Consolas,monospace;letter-spacing:.02em}.caseitem b{font-size:13px;display:grid;place-items:center;width:32px;height:27px;background:var(--control);color:var(--sub);border-radius:8px;box-shadow:inset 0 0 0 1px var(--edge)}
+.caseitem[aria-pressed=true]{background:#1065f0;color:white;box-shadow:0 4px 14px #0759d628}.caseitem[aria-pressed=true] b{color:white;background:#ffffff29;box-shadow:none}.caseitem .icon{margin-left:auto;width:15px}.railfoot{padding:24px 10px 8px}.online{width:8px;height:8px;display:inline-block;background:#0aae8e;border-radius:50%;box-shadow:0 0 0 4px #00ae8818}
+.scene{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(130deg,#ffffffa1,#ecf5ff79 43%,#efedff83),var(--rail)}
+.scene:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 19% 49%,#77a7ff44,transparent 54%),radial-gradient(ellipse at 85% 22%,#79dcff4a,transparent 50%)}
+[data-theme=dark] .scene{background:linear-gradient(135deg,#13213c9e,#1e284c94),var(--rail)}
+[data-theme=dark] .scene:before{opacity:.5}.scene .lead{font-size:14px;margin-top:6px}.scene .code{font-size:15px}.scene .bar{align-items:start}.timeline{position:relative;display:grid;grid-template-columns:repeat(4,1fr);margin:23px 0 19px}.phase{display:flex;align-items:center;flex-direction:column;position:relative;gap:9px;isolation:isolate;border-radius:20px;color:var(--sub);font-size:14px;line-height:1.3;padding:5px 0}.phase:after{content:"";position:absolute;z-index:-1;left:calc(50% + 42px);width:calc(100% - 84px);height:2px;top:38px;background:repeating-linear-gradient(90deg,#7a98c886 0 4px,transparent 4px 8px)}.phase:last-child:after{display:none}
+.orb{--ring:#ffffffc9;--f1:#fff;--f2:#c9dffe;--f3:#b3cff5;--glow:#779bcb43;position:relative;display:grid;place-items:center;border-radius:50%;width:68px;height:68px;background:radial-gradient(ellipse at 43% 0%,var(--f1),transparent 69%),linear-gradient(155deg,var(--f2),var(--f3));box-shadow:inset 0 2px 1px var(--ring),inset 0 -2px 2px #ffffffce,inset 0 -7px 13px #ffffff72,0 7px 16px var(--glow),0 1px 2px #203e5c24;border:1px solid #ffffff99;color:#364e75;transition:transform .2s;font-size:30px;font-weight:620;letter-spacing:-1px}.phase:hover .orb{transform:translateY(-3px)}
+.orb:before{content:"";position:absolute;top:3px;left:18%;width:64%;height:32%;background:linear-gradient(#fff9,#fff0);border-radius:50%}
+.seen .orb{--f1:#effff8;--f2:#b8f5ed;--f3:#76d9d1;--glow:#26a38d36;color:#056859}.phase.picked{color:var(--brand);font-weight:650}.phase.picked .orb{--f1:#76deff;--f2:#2692ff;--f3:#1445f7;--glow:#1255ff57;color:white;box-shadow:0 0 0 5px #ffffff75,0 0 0 6px #347bff54,0 9px 24px #175bff42,inset 0 -4px 6px #b9e2ff75,inset 0 2px 1px white}
+.phase b{font-size:14px}.phase small{font-size:12px}.phase.quiet .orb{opacity:.45}.phase.quiet{color:var(--sub)}
+.decision{background:var(--glass);border:1px solid var(--edge);box-shadow:0 4px 20px #3168a008;border-radius:19px;padding:17px 19px;display:grid;align-items:center;grid-template-columns:minmax(235px,36%) 24px 1fr;gap:16px}.decision .selectbox{border-radius:12px;display:flex;margin-top:6px}.outcome{min-width:0}.outcome h3{font-size:19px;letter-spacing:-.4px;gap:7px}.outcome h3 svg{width:21px}.outcome p{margin-top:4px;font-size:14px}.via{color:var(--sub)}#reason{display:flex;align-items:center;gap:7px;margin-top:14px;color:var(--sub);font-size:13px}#reason .icon{width:16px}.legend{flex-wrap:wrap;font-size:12px;gap:15px;color:var(--sub)}.legend span{display:flex;align-items:center;gap:6px}.dot{width:9px;height:9px;border-radius:50%}.ok{background:#21b296}.miss{background:#ed6274}.dup{background:#ff9e42}
+.summary{padding-bottom:17px}.summary .bar{gap:12px;flex-wrap:wrap}.summary .stacked{margin:14px -9px 0}.meterrow{display:grid;align-items:center;grid-template-columns:200px minmax(60px,1fr) repeat(4,52px);gap:16px;font-size:14px;text-align:right;font-variant-numeric:tabular-nums;padding:10px 12px;width:100%;border-radius:12px}.meterrow:hover{background:var(--hover)}.meterrow[aria-pressed=true]{background:var(--tint);font-weight:650}.meterrow[aria-pressed=true] .rname{color:var(--brand)}.meterrow.top{color:var(--sub);font-size:12px;padding:7px 12px}.rname{text-align:left}.meter{display:flex;border-radius:6px;height:10px;overflow:hidden}.meter i{display:block}.meter i+i{box-shadow:inset 1px 0 #ffffffaa}.minor{font-size:13px;margin-top:11px}.meta{border-radius:18px;background:var(--glass);padding:1px 14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.meta .btn{padding:0}.meta small{align-self:center}
+.splitcard{padding:24px}.splitcard strong{font-size:28px}.pulse{background:var(--tint);padding:12px 15px;border-radius:14px}.stepread{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;margin:22px 0;gap:5px}.stepread b{display:block;font-size:25px}.stepread div{background:var(--tint);border-radius:14px;padding:12px 4px}.textflow p{margin:10px 0 0}.cta{margin-top:20px}.lockrow{display:grid;grid-template-columns:2fr 1.2fr 1fr 1fr;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid var(--line)}.lockrow:last-child{border:0}.lockrow span:not(:first-child){text-align:right}.lockrow .meter{margin-top:6px}.guide{font-size:15px}.guide h3{color:var(--brand)}.guide p{margin:6px 0}.mobcases{margin-bottom:14px;align-items:center;justify-content:space-between;gap:8px}.mobcases .selectbox{flex:1}.mobcases select{font-size:14px}.play .icon{fill:currentColor;width:14px}
+@media(max-width:1100px){.meterrow{grid-template-columns:167px minmax(50px,1fr) repeat(4,40px);gap:9px;font-size:13px}.decision{gap:10px;padding:15px;grid-template-columns:210px 20px 1fr}.scene h2{font-size:18px}.legend{gap:9px}.outcome p{font-size:13px}.scene .lead{max-width:440px}}
+@media(max-width:640px){.decision{display:block}.via{display:none}.decision .selectbox{margin:5px 0 13px}.scene .bar{align-items:center;flex-wrap:wrap}.lead{width:100%}.scene h2{font-size:17px}.scene .play{min-height:38px;font-size:13px}.timeline{margin:19px -10px 16px}.orb{width:50px;height:50px;font-size:23px}.phase:after{top:29px;left:calc(50% + 29px);width:calc(100% - 58px)}.phase b{font-size:12px}.phase{gap:8px}.phase small{font-size:11px}.meterrow{grid-template-columns:minmax(0,1fr) repeat(4,32px);gap:6px;padding:9px 10px}.meter{grid-row:2;grid-column:1/-1;height:7px}.meterrow.top .barname{display:none}.legend{font-size:11px}.summary .bar{gap:7px}.lockrow{grid-template-columns:1.45fr 1fr 1fr 1fr;gap:5px;font-size:13px}.splitcard{padding:18px}.rail .navitem{gap:5px}.outcome h3{font-size:17px}.stepread small{font-size:12px}.mast{display:block}.scene .code{display:none}.scene .btn .long{display:none}.meta small{font-size:11px}.meta{gap:0;padding:3px 9px}.meta .btn{font-size:12px}#reason{align-items:start}.scene .row{gap:6px}}
+@media(max-width:380px){.rail .navitem svg{display:none}.scene h2{font-size:16px}.scene .play{padding:0 10px}.phase b{font-size:11px}.rail .navitem{font-size:12px}.meterrow{font-size:12px}}
+@media(max-width:1090px){.caseitem{gap:7px;font-size:13px}.caseitem b{width:29px}.caseitem .icon{display:none}}@media(max-width:640px){.scene h2{font-size:16px}.mobcases .selectbox select{font-size:13px}.scene .play{gap:4px;padding:0 10px}.scene .lead{font-size:13px}.caseitem{font-size:13px}}@media(max-width:375px){.scene .play{font-size:12px}.scene h2{font-size:15px}.scene .play svg{display:none}.meterrow{grid-template-columns:minmax(0,1fr) repeat(4,27px)}}.caseitem{gap:8px}.caseitem[aria-pressed=false] .icon{display:none}.caseitem[aria-pressed=true]{background:linear-gradient(165deg,#237fff,#105be4)}.scene .play svg{width:15px}
+ .pointbar{flex-wrap:wrap;border-radius:18px}.pointbar button{flex:auto;padding:10px 14px;font-size:14px}
+.record{display:grid;grid-template-columns:1.3fr 1fr 1.1fr repeat(4,1fr) .95fr;align-items:center;gap:7px;padding:19px 0;text-align:center;border-bottom:1px solid var(--line);font-size:14px}.record>span:first-child{text-align:left;font-weight:600}.record>span:nth-child(7){font-size:17px;font-weight:700}.record small{display:none}.record.head,.record.head span{font-size:12px;color:var(--sub);font-weight:500}.record.head{padding-bottom:12px}
+@media(max-width:1120px){.record{font-size:13px;gap:3px}.record>span:nth-child(7){font-size:15px}}
+@media(max-width:690px){.record.head{display:none}.record{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:14px}.record small{display:block;font-size:11px;margin-bottom:4px}.record>span:first-child{text-align:center}.pointbar{gap:4px}.pointbar button{padding:7px 8px;font-size:13px}.rail .navitem .icon{display:none}.rail .navitem{padding:0 2px;gap:0;font-size:13px}.rail nav{gap:0}}
+@media(max-width:360px){.rail .navitem{font-size:12px}.record{font-size:11px}.record small{font-size:10px}.record>span:nth-child(7){font-size:12px}}
+</style>
+<body>
+<div class="tide">
+<aside class="rail">
+<div class="bar"><div class="brand"><span class="appmark" data-icon="pulse"></span>Sentinel Flow</div><div class="actions onlymobile"><button class="btn round" data-theme-toggle></button><button class="btn round" data-icon="book" data-open="guide" aria-label="实验导览"></button></div></div>
+<nav aria-label="页面"><button class="navitem" data-view="lab"><i class="row" data-icon="replay"></i>实验回放</button><button class="navitem" data-view="pair"><i class="row" data-icon="compare"></i>反例对照</button><button class="navitem" data-view="lock"><i class="row" data-icon="lock"></i>写锁实验</button><button class="navitem" data-view="order"><i class="row" data-icon="layers"></i>发送顺序</button></nav>
+<div class="desktop"><div class="divider"></div><div class="caption">故障轨迹</div><div class="casegroup" id="cases"></div></div>
+<div class="railfoot"><div class="row"><i class="online"></i><b class="small">本地实验数据</b></div><p class="minor" id="env"></p></div>
+</aside>
+<main>
+<header class="mast bar"><div><h1 id="title">告警补发实验</h1><p class="subline" id="intro"></p></div><div class="actions desktop">
+<label class="selectbox"><select id="round" aria-label="轮次"></select><i class="row" data-icon="down"></i></label>
+<button class="btn round" data-theme-toggle></button><button class="btn" data-open="guide"><i class="row" data-icon="book"></i>实验导览</button></div></header>
+<div class="onlymobile mobcases"><label class="selectbox" id="mobchoose"><select id="mobilecase" aria-label="故障轨迹"></select><i class="row" data-icon="down"></i></label><label class="selectbox" style="flex:none"><select id="mobround" aria-label="实验轮次"></select><i class="row" data-icon="down"></i></label></div>
+<div class="stack" id="lab">
+<section class="glass scene">
+<div class="bar"><div class="row"><span id="tag" class="pill code"></span><h2 id="what"></h2></div><button class="btn primary play" id="play"></button></div>
+<p class="lead" id="desc"></p>
+<div id="trace" class="timeline" aria-label="四次查询可见的收件条数"></div>
+<div class="decision">
+<div><label class="small muted" for="plan">补发策略</label><div class="selectbox"><select id="plan"></select><i class="row" data-icon="down"></i></div></div>
+<span class="row via" data-icon="arrow"></span>
+<div class="outcome" aria-live="polite"><h3 class="row" id="effect"></h3><p id="note"></p></div>
+</div>
+<div id="reason" aria-live="polite"></div>
+</section>
+<section class="glass sheet summary"><div class="bar"><h2>七种策略对比</h2><div class="legend"><span><i class="dot ok"></i>恰好一条</span><span><i class="dot dup"></i>重复收件</span><span><i class="dot miss"></i>漏收</span></div></div>
+<p class="subline" id="base"></p><div class="stacked"><div class="meterrow top"><span class="rname">补发策略</span><span class="barname" style="text-align:left">收件结果分布</span><span>补发</span><span>单条</span><span>重复</span><span>漏收</span></div><div id="rows"></div></div>
+</section></div>
+<div id="pair" class="stack" hidden></div><div id="order" class="stack" hidden></div><div id="lock" class="stack" hidden></div>
+<footer class="meta"><small id="foot"></small><button id="download" class="btn flat"><i class="row" data-icon="download"></i>导出明细</button></footer>
+</main></div>
+<dialog id="guide" class="guide"><div class="bar"><h2>这条告警该不该重发？</h2><button class="btn round" data-close data-icon="close" aria-label="关闭"></button></div>
+<h3>先想象一条机房高温提醒</h3><p>系统发出告警，却没收到“已收件”的回执。直接重发，值班员可能收到两遍。放着不管，值班员又可能一条都没收到。</p>
+<h3>试两个动作</h3><p>先选 BS，把策略从“同事务复查后补发”切到“换新事务查空再补发”。再保持策略，切换到 CF。留意第三次查询为什么变了。</p>
+<h3>数字和字母怎么看？</h3><p>四个数字依次表示查询时可见的收件条数。蓝色圆点标出策略依据的那一步，点任意圆点可换到对应策略。</p><p>A 在提交前退出，B 提交后退出，C 在第三次查询之后才提交。F 首查才读表，S 提前读过一次空表，固定了当时的数据快照。</p>
+<h3>账面一次，实际两条？</h3><p>进入“发送顺序”，选择“提交后崩溃”。对比第一行的累计记账和最终收件，再切到“提交前崩溃”，看哪种方案会漏收。</p><h3>数据从哪里来？</h3><p>主实验用保存点分别试算补发后果。写锁实验另外让两个连接在同一时间争用写锁。发送顺序实验会让子进程退出，由另一个执行者尝试接管。这里回放的是本地运行记录，不会真的发出告警。</p>
+<button class="btn primary cta" id="start">从 BS 开始</button></dialog>
+<script>/*GLASS_JS*/</script>
+<script>
+const data=/*RESULT*/null;
+/*APP_JS*/
+</script></body></html>

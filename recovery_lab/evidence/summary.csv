@@ -1,0 +1,8 @@
+﻿policy,cases,retry,missing,duplicate
+stop,30,0,10,0
+blind,30,30,0,20
+first,30,25,0,15
+repeat,30,25,0,15
+fresh,30,20,0,10
+joined,30,10,0,0
+keyed,30,30,0,0
